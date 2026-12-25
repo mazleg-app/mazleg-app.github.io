@@ -542,10 +542,18 @@ $("place").addEventListener("close", () => {            // Esc or the backdrop: 
 $("place").addEventListener("click", e => { if (e.target === $("place")) $("place").close(); });
 
 /* ---------- routing: #/place/<id> opens a place, #/list is the list ---------- */
+// Visitor counting (GoatCounter: no cookies, no personal data). The visit itself is counted
+// by the script when the page loads; here each place that is opened is counted by name.
+let counted = "";
+function countView(path, title) {
+  if (path === counted) return;            // the same place re-drawn is one view
+  counted = path;
+  try { window.goatcounter?.count?.({ path, title, event: false }); } catch (e) {}
+}
 function route() {
   const m = location.hash.match(/^#\/place\/(.+)$/);
   const p = m && S.places.find(x => x.id === decodeURIComponent(m[1]));
-  if (p) { S.sel = p.id; openPlace(p); }
+  if (p) { S.sel = p.id; openPlace(p); countView("/place/" + (p.nameEn || p.name), p.nameEn || p.name); }
   else if ($("place").open) $("place").close();
   if (location.hash === "#/list") S.view = "list";
   else if (!m) S.view = "map";
@@ -595,5 +603,6 @@ addEventListener("hashchange", route);
   if (map) { drawPins(); renderStrip(false); }
 })();
 </script>
+<script data-goatcounter="https://mazleg.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
