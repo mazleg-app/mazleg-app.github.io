@@ -82,6 +82,7 @@
     overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; z-index: 2;
   }
   .strip::-webkit-scrollbar { display: none; }
+  .strip.has-sel { padding-inline: max(14px, calc(50% - min(150px, 41vw))); }
   .card {
     flex: none; inline-size: min(300px, 82vw); scroll-snap-align: center; display: flex; gap: 12px; padding: 10px;
     background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); border: 2px solid transparent;
@@ -450,6 +451,7 @@ function stripPlaces() {
 function renderStrip(animate = true) {
   const strip = $("strip"), list = stripPlaces(), key = list.map(p => p.id).join("|") + S.lang;
   document.querySelector(".empty")?.remove();
+  strip.classList.toggle("has-sel", list.some(p => p.id === S.sel));
   if (!list.length && S.places.length) $("map").after(el("div", { class: "empty" }, t("none")));
   if (key === stripKey) {                       // same cards: only the selection may have changed
     for (const c of strip.children) c.classList.toggle("sel", c.dataset.id === S.sel);
