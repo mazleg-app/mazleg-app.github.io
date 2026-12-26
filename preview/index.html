@@ -153,12 +153,13 @@
 
   /* ---------- place page ---------- */
   dialog {
-    border: 0; padding: 0; background: var(--surface); color: var(--ink); inline-size: min(100%, 560px); max-block-size: 92dvh;
+    border: 0; padding: 0; background: var(--surface); color: var(--ink); inline-size: min(100%, 560px); max-inline-size: 100%; max-block-size: 92dvh;
     border-radius: 28px 28px 0 0; margin: auto auto 0; box-shadow: var(--shadow); overflow: auto;
   }
   @media (min-width: 720px) { dialog { border-radius: 28px; margin: auto; } }
   dialog::backdrop { background: rgb(0 0 0 / .45); }
-  dialog { scrollbar-width: thin; }
+  dialog { scrollbar-width: none; }
+  dialog::-webkit-scrollbar { display: none; }
   dialog[open] { animation: rise .26s cubic-bezier(.2,.8,.2,1); }
   dialog[open]::backdrop { animation: fade .26s ease-out; }
   @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
@@ -302,7 +303,7 @@ const dishes  = p => S.lang !== "he" && p.dishesEn && p.dishesEn.length === p.di
 const catOf   = p => CATEGORIES[p.category] || CATEGORIES.casual;
 const network = url => /youtu/.test(url) ? "YouTube" : /tiktok/.test(url) ? "TikTok" : /instagram/.test(url) ? "Instagram" : "Link";
 const ytId    = url => (url.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1];
-const thumbOf = s => ytId(s.videoUrl) ? `https://i.ytimg.com/vi/${ytId(s.videoUrl)}/hqdefault.jpg` : (s.thumb || null);
+const thumbOf = (s, small) => ytId(s.videoUrl) ? `https://i.ytimg.com/vi/${ytId(s.videoUrl)}/${small ? "mqdefault" : "hqdefault"}.jpg` : (s.thumb || null);
 const creators = p => [...new Set(p.sources.map(s => s.author))];
 // A steady colour per creator, so two people with the same initial are told apart.
 const AVATAR_COLOURS = ["#1F5F4A", "#C2552F", "#7A4EAB", "#2F6FB0", "#A8345B", "#8A6A1F", "#2E8B8B"];
@@ -376,7 +377,8 @@ function picture(p, cls, prefer) {
   const s = (prefer && thumbOf(prefer) ? prefer : null) || p.sources.find(thumbOf);
   const tile = () => el("div", { class: cls, style: `background:${catOf(p).color}` }, catOf(p).emoji);
   if (!s) return tile();
-  const img = el("img", { class: cls, src: thumbOf(s), alt: "", loading: "lazy", referrerpolicy: "no-referrer" });
+  // "mqdefault" is YouTube's 16:9 still without the black bars the larger one has baked in
+  const img = el("img", { class: cls, src: thumbOf(s, cls === "thumb" || (cls === "pic" && innerWidth <= 640)), alt: "", loading: "lazy", referrerpolicy: "no-referrer" });
   img.addEventListener("error", () => img.replaceWith(tile()), { once: true });   // expired preview link
   return img;
 }
@@ -517,8 +519,10 @@ function renderList() {
       picture(p, "pic"),
       el("div", { class: "body" },
         el("h3", {}, nameOf(p)),
-        el("div", { class: "muted" }, [addrOf(p), S.me ? fmtKm(km(p, S.me)) : null].filter(Boolean).join(" · ")),
-        el("span", { class: "pill", style: `--c:${catOf(p).color}` }, catOf(p).emoji + " " + catOf(p)[S.lang]),
+        el("div", { class: "muted" }, addrOf(p)),
+        el("div", { class: "facts" },
+          el("span", { class: "pill", style: `--c:${catOf(p).color}` }, catOf(p).emoji + " " + catOf(p)[S.lang]),
+          S.me ? el("b", { class: "muted" }, fmtKm(km(p, S.me))) : null),
         el("div", { class: "muted" }, dishes(p).slice(0, 3).join(" · ")),
         el("div", { class: "who muted" }, el("span", {}, whoLine(p)))))))
       : el("div", { class: "note" }, t("none")));
