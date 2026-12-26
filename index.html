@@ -441,7 +441,11 @@ function stripPlaces() {
   const all = visible(S.centre || S.me);
   if (!S.bounds) return all.slice(0, 40);
   const inView = all.filter(p => S.bounds.contains({ lat: p.lat, lng: p.lng }));
-  return (inView.length ? inView : [...all].sort((a, b) => km(a, S.centre) - km(b, S.centre))).slice(0, 40);
+  const list = (inView.length ? inView : [...all].sort((a, b) => km(a, S.centre) - km(b, S.centre))).slice(0, 40);
+  // Only the best 40 get a card. The chosen place always has one, even when it is not among them.
+  const chosen = S.sel && !list.some(p => p.id === S.sel) && all.find(p => p.id === S.sel);
+  if (chosen) list.unshift(chosen);
+  return list;
 }
 function renderStrip(animate = true) {
   const strip = $("strip"), list = stripPlaces(), key = list.map(p => p.id).join("|") + S.lang;
