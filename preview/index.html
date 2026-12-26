@@ -559,7 +559,7 @@ function openPlace(p) {
               fans ? el("small", {}, t("followers", fmtCount(fans))) : null),
             vids.length > 1 ? el("span", { class: "muted" }, t("videos", vids.length)) : null),
           ...vids.map(({ s, i }) => el("button", { class: "vid" + (i === cur ? " on" : ""), onclick: () => { cur = i; draw(true); } },
-            el("span", {}, "▶ " + [network(s.videoUrl), fmtDate(s.published)].filter(Boolean).join(" · ")),
+            el("span", {}, "▶ ", el("bdi", {}, network(s.videoUrl)), fmtDate(s.published) ? " · " : null, el("bdi", {}, fmtDate(s.published))),
             flag(s.paid))));
       }),
       // A long menu would bury everything else: the first few dishes, the rest on request.
