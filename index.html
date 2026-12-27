@@ -73,30 +73,6 @@
   }
   .chip[aria-pressed="true"] { background: var(--c, var(--herb)); color: #fff; border-color: transparent; }
   .chip small { opacity: .75; font-weight: 500; }
-  /* The row of chips fades out at its far end, a hint that there are more to scroll to. */
-  .chips { mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); padding-inline-end: 30px; }
-  [dir="rtl"] .chips { mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
-
-  /* ---------- over the map: what this is (first visit), and what a search found ---------- */
-  .over { position: absolute; inset-inline: 0; top: 8px; z-index: 2; display: grid; gap: 8px; justify-items: center; padding: 0 14px; pointer-events: none; }
-  .over > * { pointer-events: auto; }
-  body.list .over { display: none; }
-  .intro { display: flex; align-items: center; gap: 10px; max-inline-size: 560px; padding: 10px 10px 10px 16px; border-radius: 18px;
-           background: var(--herb); color: var(--on-herb); box-shadow: var(--shadow); font-size: 14px; line-height: 1.35; }
-  [dir="rtl"] .intro { padding: 10px 16px 10px 10px; }
-  .intro button { border: 0; background: rgb(255 255 255 / .18); color: inherit; border-radius: 14px; height: 32px; padding: 0 12px; font-weight: 700; white-space: nowrap; flex: none; }
-  .intro .x { inline-size: 32px; padding: 0; }
-  .status { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 18px; background: var(--surface);
-            box-shadow: var(--shadow); font-size: 13.5px; font-weight: 600; }
-  [dir="rtl"] .status { padding: 6px 14px 6px 6px; }
-  .status button { border: 0; background: var(--surface-2); border-radius: 50%; inline-size: 26px; block-size: 26px; font-size: 12px; }
-  /* Several places too close together to tap apart: one bubble with their number. */
-  .cluster { inline-size: var(--s, 38px); block-size: var(--s, 38px); border-radius: 50%; background: var(--herb); color: #fff; border: 3px solid #fff;
-             display: grid; place-items: center; font: 700 14px/1 system-ui, sans-serif; box-shadow: 0 2px 8px rgb(0 0 0 / .35); cursor: pointer; }
-  .about { padding: 22px 20px 24px; display: grid; gap: 12px; position: relative; }
-  .about h2 { margin: 0; font: 600 26px/1.15 "Fraunces", Georgia, serif; color: var(--herb); padding-inline-end: 44px; }
-  .about p { margin: 0; }
-  .about .close { inset-block-start: 16px; inset-inline-end: 16px; }
 
   /* ---------- map view ---------- */
   main { position: relative; min-height: 0; min-width: 0; overflow: hidden; }
@@ -252,12 +228,10 @@
   <button class="locate" id="locate" aria-label="My location" hidden>
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
   </button>
-  <div class="over" id="over"></div>
   <div class="strip" id="strip"></div>
   <div id="list"></div>
 </main>
 <dialog id="place"></dialog>
-<dialog id="about"></dialog>
 
 <script src="config.js"></script>
 <script>
@@ -282,27 +256,6 @@ const T = {
   list:     ["List", "רשימה"], map: ["Map", "מפה"],
   places:   [n => `${n} places`, n => `${n} מקומות`],
   none:     ["No matching places", "לא נמצאו מקומות מתאימים"],
-  found:    [n => n === 1 ? "1 place" : `${n} places`, n => n === 1 ? "מקום אחד" : `${n} מקומות`],
-  clear:    ["Clear search and filters", "ניקוי החיפוש והסינון"],
-  intro:    ["Where Tel Aviv's food creators actually eat: every place comes with their video.",
-             "איפה יוצרי האוכל של תל אביב באמת אוכלים: לכל מקום מצורף הסרטון שלהם."],
-  how:      ["How it works", "איך זה עובד"], about: ["About", "אודות"],
-  aboutTitle: ["How Mazleg works", "איך Mazleg עובד"],
-  aboutText: [[
-    "Mazleg collects restaurant recommendations from food creators on Instagram, YouTube and TikTok around Tel Aviv, and puts them on one map.",
-    "Every place is here because a creator made a video about it. Open a place to watch the video, see who recommended it and when, and what they ordered.",
-    "Only videos about a single place count: no top-10 lists, no news, no pop-ups. Places are found automatically, several times a day.",
-    "“Recommended” ranks a place higher when more creators recommend it, when they have a larger following, when the video is recent, and when the place is near you.",
-    "A video that looks paid for is marked “Sponsored?”, and a hosted visit “Hosted”. Both count for less in the ranking.",
-    "The reading is automatic, so mistakes happen. If something looks wrong, tell whoever sent you the link.",
-  ], [
-    "Mazleg אוסף המלצות על מסעדות מיוצרי אוכל באינסטגרם, ביוטיוב ובטיקטוק באזור תל אביב, ומציג אותן על מפה אחת.",
-    "כל מקום נמצא כאן כי יוצר העלה עליו סרטון. פתחו מקום כדי לצפות בסרטון, לראות מי המליץ ומתי, ומה הזמינו.",
-    "נספרים רק סרטונים על מקום אחד: בלי רשימות ״עשרת הגדולים״, בלי חדשות ובלי פופ־אפים. המקומות נמצאים אוטומטית, כמה פעמים ביום.",
-    "״מומלצים״ מדרג מקום גבוה יותר כשיותר יוצרים ממליצים עליו, כשיש להם יותר עוקבים, כשהסרטון עדכני וכשהמקום קרוב אליכם.",
-    "סרטון שנראה ממומן מסומן ״ממומן?״, וביקור באירוח מסומן ״באירוח״. שניהם נספרים פחות בדירוג.",
-    "הקריאה אוטומטית, ולכן יש טעויות. אם משהו נראה שגוי, ספרו למי ששלח לכם את הקישור.",
-  ]],
   recommended: ["Recommended", "מומלצים"], nearest: ["Nearest to me", "הכי קרוב אליי"],
   newest:   ["Newest first", "חדשים קודם"], name: ["By name", "לפי שם"],
   order:    ["What to order", "מה להזמין"], who: ["Recommended by", "מי המליץ"],
@@ -329,12 +282,6 @@ const S = {
   places: [], q: "", cats: new Set(), nets: new Set(), sort: "recommended",
   me: null, sel: null, bounds: null, centre: null, dir: 1, view: "map",
 };
-const session = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch { return null; } };
-try {
-  const f = JSON.parse(session("filters") || "{}");
-  S.q = f.q || ""; S.cats = new Set(f.cats || []); S.nets = new Set(f.nets || []); S.sort = f.sort || "recommended";
-} catch { /* start clean */ }
-const saveFilters = () => session("filters", JSON.stringify({ q: S.q, cats: [...S.cats], nets: [...S.nets], sort: S.sort }));
 const t = (key, arg) => { const v = T[key][S.lang === "he" ? 1 : 0]; return typeof v === "function" ? v(arg) : v; };
 const $ = id => document.getElementById(id);
 
@@ -355,14 +302,6 @@ function el(tag, props = {}, ...kids) {
 /* ---------- the data's own helpers ---------- */
 const nameOf  = p => S.lang === "he" ? p.name : (p.nameEn || p.name);
 const addrOf  = p => S.lang === "he" ? (p.address || "") : (p.addressEn || p.address || "");
-/** The dishes to show on a card: when searching, the ones that match the search first. */
-const dishLine = (p, n) => {
-  // A search in English also finds a dish shown in Hebrew, and the other way round.
-  const q = S.q.trim().toLowerCase(), all = dishes(p), en = p.dishesEn || [];
-  const hit = i => [all[i], p.dishes[i], en[i]].some(d => d && d.toLowerCase().includes(q));
-  const order = all.map((_, i) => i);
-  return (q ? [...order.filter(hit), ...order.filter(i => !hit(i))] : order).slice(0, n).map(i => all[i]).join(" · ");
-};
 const dishes  = p => S.lang !== "he" && p.dishesEn && p.dishesEn.length === p.dishes.length ? p.dishesEn : p.dishes;
 const catOf   = p => CATEGORIES[p.category] || CATEGORIES.casual;
 const network = url => /youtu/.test(url) ? "YouTube" : /tiktok/.test(url) ? "TikTok" : /instagram/.test(url) ? "Instagram" : "Link";
@@ -450,36 +389,12 @@ const flag = kind => kind === "sponsored" ? el("span", { class: "flag sp" }, t("
   : kind === "hosted" ? el("span", { class: "flag" }, t("hosted")) : null;
 const whoLine = p => creators(p).length === 1 ? creators(p)[0] : t("creators", creators(p).length);
 
-/* ---------- over the map: the one-line introduction, and what a search or filter found ---------- */
-function renderOver() {
-  const active = S.q.trim() || S.cats.size || S.nets.size;
-  const clear = () => { S.q = ""; S.cats.clear(); S.nets.clear(); refresh(); };
-  $("over").replaceChildren(...[
-    store("intro") !== "seen" && !active ? el("div", { class: "intro" },
-      el("span", {}, t("intro")),
-      el("button", { onclick: openAbout }, t("how")),
-      el("button", { class: "x", "aria-label": t("close"), onclick: () => { store("intro", "seen"); renderOver(); } }, "✕")) : null,
-    active && S.places.length ? el("div", { class: "status", role: "status" },
-      el("span", {}, [t("found", visible().length), S.q.trim() ? `“${S.q.trim()}”` : null].filter(Boolean).join(" · ")),
-      el("button", { "aria-label": t("clear"), onclick: clear }, "✕")) : null].filter(Boolean));
-}
-function openAbout() {
-  const dlg = $("about");
-  dlg.replaceChildren(el("div", { class: "about" },
-    el("button", { class: "close", "aria-label": t("close"), onclick: () => dlg.close() }, "✕"),
-    el("h2", {}, t("aboutTitle")), ...t("aboutText").map(x => el("p", {}, x))));
-  if (!dlg.open) dlg.showModal();
-}
-$("about").addEventListener("click", e => { if (e.target === $("about")) $("about").close(); });
-
 /* ---------- chips, header ---------- */
 function renderChrome() {
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === "he" ? "rtl" : "ltr";
   document.documentElement.dataset.theme = S.dark ? "dark" : "light";
   $("q").placeholder = t("search");
-  if ($("q").value !== S.q) $("q").value = S.q;
-  renderOver();
   $("lang").textContent = S.lang === "he" ? "EN" : "עב";
   const list = document.body.classList.contains("list");
   $("view").textContent = list ? t("map") : t("list");
@@ -498,7 +413,6 @@ function renderChrome() {
     chips.append(el("button", { class: "chip", "aria-pressed": String(S.nets.has(n)),
       onclick: () => { S.nets.has(n) ? S.nets.delete(n) : S.nets.add(n); refresh(); } }, n + " ", el("small", {}, counts[n])));
   }
-  chips.append(el("button", { class: "chip", onclick: openAbout }, "ⓘ " + t("about")));
 }
 
 /* ---------- map ---------- */
@@ -526,58 +440,20 @@ async function initMap() {
   });
   map.addListener("click", () => { S.sel = null; drawPins(); renderStrip(false); });
 }
-/* Pins that would sit on top of one another are gathered into one bubble showing how many
-   there are; tapping it zooms in on them. The chosen place always keeps its own pin. */
-const CLUSTER_PX = 58, CLUSTER_UNTIL = 16;          // cell size on screen; no gathering from this zoom on
-let clusters = [];
-function cellOf(p, zoom) {
-  const scale = 256 * 2 ** zoom, sin = Math.sin(p.lat * Math.PI / 180);
-  const x = (p.lng + 180) / 360 * scale, y = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale;
-  return Math.floor(x / CLUSTER_PX) + ":" + Math.floor(y / CLUSTER_PX);
-}
 function drawPins() {
   if (!map) return;
-  const list = visible(), shown = new Set(list.map(p => p.id));
+  const shown = new Set(visible().map(p => p.id));
   const zoom = map.getZoom(), size = zoom < 12.5 ? 12 : zoom < 14.5 ? 22 : 28;
-  // which places are gathered into a bubble at this zoom
-  const cells = new Map(), gathered = new Set();
-  if (zoom < CLUSTER_UNTIL) {
-    for (const p of list) {
-      if (p.id === S.sel) continue;
-      const k = cellOf(p, zoom);
-      cells.set(k, [...(cells.get(k) || []), p]);
-    }
-    for (const [k, group] of cells) group.length > 1 ? group.forEach(p => gathered.add(p.id)) : cells.delete(k);
-  }
-  for (const c of clusters) c.map = null;
-  clusters = [...cells.values()].map(group => {
-    const at = { lat: group.reduce((a, p) => a + p.lat, 0) / group.length, lng: group.reduce((a, p) => a + p.lng, 0) / group.length };
-    const bubble = el("div", { class: "cluster", style: `--s:${Math.round(Math.min(46, 30 + 3 * Math.sqrt(group.length)))}px` }, String(group.length));
-    const m = new markerLib.AdvancedMarkerElement({ map, position: at, content: bubble, gmpClickable: true, zIndex: 5,
-      title: t("found", group.length) });
-    m.addEventListener("gmp-click", () => {
-      // close in on exactly these places
-      const b = new google.maps.LatLngBounds();
-      group.forEach(p => b.extend({ lat: p.lat, lng: p.lng }));
-      const span = b.toSpan();
-      if (span.lat() < 0.0004 && span.lng() < 0.0004) { map.panTo(at); map.setZoom(Math.max(zoom + 2, CLUSTER_UNTIL)); }
-      else {
-        map.fitBounds(b, { top: 90, bottom: 190, left: 50, right: 50 });
-        google.maps.event.addListenerOnce(map, "idle", () => { if (map.getZoom() > 17.5) map.setZoom(17.5); });   // not closer than a street corner
-      }
-    });
-    return m;
-  });
   for (const p of S.places) {
     let m = markers.get(p.id);
-    if (!shown.has(p.id) || gathered.has(p.id)) { if (m) m.map = null; continue; }
+    if (!shown.has(p.id)) { if (m) m.map = null; continue; }
     if (!m) {
       const pin = el("div", { class: "pin", style: `--c:${catOf(p).color}` });
       m = new markerLib.AdvancedMarkerElement({ position: { lat: p.lat, lng: p.lng }, content: pin, title: nameOf(p), gmpClickable: true });
       m.addEventListener("gmp-click", () => { S.sel = p.id; drawPins(); renderStrip(false); scrollToCard(p.id); });
       markers.set(p.id, m);
     }
-    if (m.map !== map) m.map = map;
+    m.map = map;
     const pin = m.content, sel = p.id === S.sel;
     pin.classList.toggle("sel", sel);
     pin.style.setProperty("--s", sel ? "40px" : size + "px");
@@ -633,7 +509,7 @@ function renderStrip(animate = true) {
     el("div", {},
       el("h3", {}, nameOf(p)),
       el("div", { class: "meta" }, [catOf(p).emoji + " " + catOf(p)[S.lang], S.me ? fmtKm(km(p, S.me)) : null].filter(Boolean).join(" · ")),
-      el("div", { class: "dishes" }, dishLine(p, 2)),
+      el("div", { class: "dishes" }, dishes(p).slice(0, 2).join(" · ")),
       el("div", { class: "who" }, el("span", {}, whoLine(p)))))));
   const at = S.sel && strip.querySelector(`[data-id="${CSS.escape(S.sel)}"]`);
   if (at) at.scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" });   // the chosen card, in the middle
@@ -662,7 +538,7 @@ function renderList() {
         el("div", { class: "facts" },
           el("span", { class: "pill", style: `--c:${catOf(p).color}` }, catOf(p).emoji + " " + catOf(p)[S.lang]),
           S.me ? el("b", { class: "muted" }, fmtKm(km(p, S.me))) : null),
-        el("div", { class: "muted" }, dishLine(p, 3)),
+        el("div", { class: "muted" }, dishes(p).slice(0, 3).join(" · ")),
         el("div", { class: "who muted" }, el("span", {}, whoLine(p)))))))
       : el("div", { class: "note" }, t("none")));
 }
@@ -697,7 +573,7 @@ function openPlace(p) {
             el("span", { class: "src-name" }, el("b", {}, author),
               fans ? el("small", {}, t("followers", fmtCount(fans))) : null),
             vids.length > 1 ? el("span", { class: "muted" }, t("videos", vids.length)) : null),
-          ...vids.map(({ s, i }) => el("button", { class: "vid" + (i === cur ? " on" : ""), onclick: () => { cur = i; draw(true); dlg.scrollTo({ top: 0, behavior: "smooth" }); } },
+          ...vids.map(({ s, i }) => el("button", { class: "vid" + (i === cur ? " on" : ""), onclick: () => { cur = i; draw(true); } },
             el("span", {}, "▶ ", el("bdi", {}, network(s.videoUrl)), fmtDate(s.published) ? " · " : null, el("bdi", {}, fmtDate(s.published))),
             flag(s.paid))));
       }),
@@ -715,7 +591,6 @@ function openPlace(p) {
         } }, t("share")))));
   };
   draw(false);
-  dlg.scrollTop = 0;
   document.title = nameOf(p) + " – Mazleg";
   if (!dlg.open) dlg.showModal();
 }
@@ -752,24 +627,10 @@ function route() {
   renderChrome();
   if (document.body.classList.contains("list")) renderList();
 }
-function refresh() { saveFilters(); renderChrome(); drawPins(); stripKey = ""; renderStrip(false); if (document.body.classList.contains("list")) renderList(); }
+function refresh() { renderChrome(); drawPins(); stripKey = ""; renderStrip(false); if (document.body.classList.contains("list")) renderList(); }
 
 /* ---------- start ---------- */
-let searchTimer;
-$("q").addEventListener("input", e => {
-  S.q = e.target.value; refresh();
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(showResults, 500);          // once the typing pauses
-});
-/** Brings the map to what a search found, so the results are on screen and not somewhere else. */
-function showResults() {
-  const found = visible();
-  if (!map || !S.q.trim() || !found.length || document.body.classList.contains("list")) return;
-  if (found.length === 1) { map.panTo({ lat: found[0].lat, lng: found[0].lng }); map.setZoom(16); return; }
-  const b = new google.maps.LatLngBounds();
-  found.forEach(p => b.extend({ lat: p.lat, lng: p.lng }));
-  map.fitBounds(b, { top: 110, bottom: 200, left: 40, right: 40 });
-}
+$("q").addEventListener("input", e => { S.q = e.target.value; refresh(); });
 $("view").addEventListener("click", () => { location.hash = document.body.classList.contains("list") ? "#/" : "#/list"; });
 $("lang").addEventListener("click", () => { S.lang = S.lang === "he" ? "en" : "he"; store("lang", S.lang); markers.forEach(m => m.map = null); markers.clear(); refresh(); if ($("place").open) route(); });
 $("theme").addEventListener("click", () => { S.dark = !S.dark; store("theme", S.dark ? "dark" : "light"); location.reload(); });   // the map takes its colours when created
