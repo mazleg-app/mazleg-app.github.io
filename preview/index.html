@@ -357,8 +357,11 @@ const nameOf  = p => S.lang === "he" ? p.name : (p.nameEn || p.name);
 const addrOf  = p => S.lang === "he" ? (p.address || "") : (p.addressEn || p.address || "");
 /** The dishes to show on a card: when searching, the ones that match the search first. */
 const dishLine = (p, n) => {
-  const q = S.q.trim().toLowerCase(), all = dishes(p);
-  return (q ? [...all.filter(d => d.toLowerCase().includes(q)), ...all.filter(d => !d.toLowerCase().includes(q))] : all).slice(0, n).join(" · ");
+  // A search in English also finds a dish shown in Hebrew, and the other way round.
+  const q = S.q.trim().toLowerCase(), all = dishes(p), en = p.dishesEn || [];
+  const hit = i => [all[i], p.dishes[i], en[i]].some(d => d && d.toLowerCase().includes(q));
+  const order = all.map((_, i) => i);
+  return (q ? [...order.filter(hit), ...order.filter(i => !hit(i))] : order).slice(0, n).map(i => all[i]).join(" · ");
 };
 const dishes  = p => S.lang !== "he" && p.dishesEn && p.dishesEn.length === p.dishes.length ? p.dishesEn : p.dishes;
 const catOf   = p => CATEGORIES[p.category] || CATEGORIES.casual;
@@ -451,14 +454,14 @@ const whoLine = p => creators(p).length === 1 ? creators(p)[0] : t("creators", c
 function renderOver() {
   const active = S.q.trim() || S.cats.size || S.nets.size;
   const clear = () => { S.q = ""; S.cats.clear(); S.nets.clear(); refresh(); };
-  $("over").replaceChildren(
+  $("over").replaceChildren(...[
     store("intro") !== "seen" && !active ? el("div", { class: "intro" },
       el("span", {}, t("intro")),
       el("button", { onclick: openAbout }, t("how")),
       el("button", { class: "x", "aria-label": t("close"), onclick: () => { store("intro", "seen"); renderOver(); } }, "✕")) : null,
     active && S.places.length ? el("div", { class: "status", role: "status" },
       el("span", {}, [t("found", visible().length), S.q.trim() ? `“${S.q.trim()}”` : null].filter(Boolean).join(" · ")),
-      el("button", { "aria-label": t("clear"), onclick: clear }, "✕")) : null);
+      el("button", { "aria-label": t("clear"), onclick: clear }, "✕")) : null].filter(Boolean));
 }
 function openAbout() {
   const dlg = $("about");
@@ -525,7 +528,7 @@ async function initMap() {
 }
 /* Pins that would sit on top of one another are gathered into one bubble showing how many
    there are; tapping it zooms in on them. The chosen place always keeps its own pin. */
-const CLUSTER_PX = 44, CLUSTER_UNTIL = 16;          // cell size on screen; no gathering from this zoom on
+const CLUSTER_PX = 58, CLUSTER_UNTIL = 16;          // cell size on screen; no gathering from this zoom on
 let clusters = [];
 function cellOf(p, zoom) {
   const scale = 256 * 2 ** zoom, sin = Math.sin(p.lat * Math.PI / 180);
@@ -549,7 +552,7 @@ function drawPins() {
   for (const c of clusters) c.map = null;
   clusters = [...cells.values()].map(group => {
     const at = { lat: group.reduce((a, p) => a + p.lat, 0) / group.length, lng: group.reduce((a, p) => a + p.lng, 0) / group.length };
-    const bubble = el("div", { class: "cluster", style: `--s:${Math.min(52, 34 + group.length)}px` }, String(group.length));
+    const bubble = el("div", { class: "cluster", style: `--s:${Math.round(Math.min(46, 30 + 3 * Math.sqrt(group.length)))}px` }, String(group.length));
     const m = new markerLib.AdvancedMarkerElement({ map, position: at, content: bubble, gmpClickable: true, zIndex: 5,
       title: t("found", group.length) });
     m.addEventListener("gmp-click", () => {
@@ -558,7 +561,10 @@ function drawPins() {
       group.forEach(p => b.extend({ lat: p.lat, lng: p.lng }));
       const span = b.toSpan();
       if (span.lat() < 0.0004 && span.lng() < 0.0004) { map.panTo(at); map.setZoom(Math.max(zoom + 2, CLUSTER_UNTIL)); }
-      else map.fitBounds(b, { top: 90, bottom: 190, left: 50, right: 50 });
+      else {
+        map.fitBounds(b, { top: 90, bottom: 190, left: 50, right: 50 });
+        google.maps.event.addListenerOnce(map, "idle", () => { if (map.getZoom() > 17.5) map.setZoom(17.5); });   // not closer than a street corner
+      }
     });
     return m;
   });
@@ -749,7 +755,21 @@ function route() {
 function refresh() { saveFilters(); renderChrome(); drawPins(); stripKey = ""; renderStrip(false); if (document.body.classList.contains("list")) renderList(); }
 
 /* ---------- start ---------- */
-$("q").addEventListener("input", e => { S.q = e.target.value; refresh(); });
+let searchTimer;
+$("q").addEventListener("input", e => {
+  S.q = e.target.value; refresh();
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(showResults, 500);          // once the typing pauses
+});
+/** Brings the map to what a search found, so the results are on screen and not somewhere else. */
+function showResults() {
+  const found = visible();
+  if (!map || !S.q.trim() || !found.length || document.body.classList.contains("list")) return;
+  if (found.length === 1) { map.panTo({ lat: found[0].lat, lng: found[0].lng }); map.setZoom(16); return; }
+  const b = new google.maps.LatLngBounds();
+  found.forEach(p => b.extend({ lat: p.lat, lng: p.lng }));
+  map.fitBounds(b, { top: 110, bottom: 200, left: 40, right: 40 });
+}
 $("view").addEventListener("click", () => { location.hash = document.body.classList.contains("list") ? "#/" : "#/list"; });
 $("lang").addEventListener("click", () => { S.lang = S.lang === "he" ? "en" : "he"; store("lang", S.lang); markers.forEach(m => m.map = null); markers.clear(); refresh(); if ($("place").open) route(); });
 $("theme").addEventListener("click", () => { S.dark = !S.dark; store("theme", S.dark ? "dark" : "light"); location.reload(); });   // the map takes its colours when created
