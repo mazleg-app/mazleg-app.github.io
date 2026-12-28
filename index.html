@@ -786,11 +786,10 @@ addEventListener("hashchange", route);
    (opening a place counts too), which errs on the safe side. If the counter cannot be
    reached the map loads as usual: Google's own daily cap on the key is the hard stop. */
 const MAP_VISITS_PER_DAY = 250, MAP_VISITS_PER_MONTH = 7500;
+const COUNTER = "https://mazleg.goatcounter.com";       // the same counter the script at the foot of the page reports to
 const mapBudget = (async () => {
-  const gc = document.querySelector("script[data-goatcounter]")?.dataset.goatcounter;
-  if (!gc) return true;
   const visits = async since => {
-    const r = await fetch(gc.replace(/\/count$/, "/counter/TOTAL.json") + "?start=" + since, { signal: AbortSignal.timeout(2500) });
+    const r = await fetch(COUNTER + "/counter/TOTAL.json?start=" + since, { signal: AbortSignal.timeout(2500) });
     if (!r.ok) throw new Error(r.status);
     return Number(String((await r.json()).count).replace(/\D/g, "")) || 0;
   };
