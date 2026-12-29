@@ -654,8 +654,9 @@ function renderList() {
   const list = visible(), box = $("list");
   const sort = el("select", { "aria-label": t("recommended"), onchange: e => { S.sort = e.target.value; refresh(); } },
     ...["recommended", "nearest", "newest", "name"].map(k => el("option", { value: k, selected: S.sort === k }, t(k))));
+  // (replaceChildren would print an absent note as the word "null", so it is left out)
   box.replaceChildren(
-    S.mapNote ? el("div", { class: "muted", style: "margin: 4px 0 10px" }, t(S.mapNote)) : null,
+    ...(S.mapNote ? [el("div", { class: "muted", style: "margin: 4px 0 10px" }, t(S.mapNote))] : []),
     el("div", { class: "list-head" }, el("span", {}, t("places", list.length)), sort),
     list.length ? el("div", { class: "grid" }, ...list.map(p => el("button", { class: "tile", onclick: () => location.hash = "#/place/" + p.id },
       picture(p, "pic"),
